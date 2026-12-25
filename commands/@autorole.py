@@ -173,7 +173,8 @@ class AutoroleRolesSubmenu(CommandScrollMenu):
         self.interact(interaction)
 
         self.items.pop(self.position)
-        with open(f'./features/autoroles/{interaction.guild.id}.json', 'w') as file_out: file_out.write(json.dumps(self.items, indent=4))
+        self.parent_menu.items[self.parent_menu.position]['roles'] = self.items
+        with open(f'./features/autoroles/{interaction.guild.id}.json', 'w') as file_out: file_out.write(json.dumps(self.parent_menu.items, indent=4))
         await update(self.items, self.parent_menu.items[self.parent_menu.position]['title'], self.message)
 
         self.move_position(-1)
@@ -201,20 +202,20 @@ class AutoroleRolesSubmenu(CommandScrollMenu):
         except TimeoutError: return await interaction.message.edit(content="> Timed out; Closing dialogue.", embeds=[])
         if not reaction.emoji and not Client.get_emoji(reaction.emoji): return await interaction.message.edit(content="> Unable to find that emoji; Closing Dialogue.", embeds=[])
 
-        new_autorole = {
+        new_role = {
             "emoji": None,
             "emojiID": None,
             "roleID": None
         }
 
         try:
-            new_autorole['emojiID'] = reaction.emoji.id
-            if new_autorole['emojiID'] in [autorole['emojiID'] for autorole in self.items]:
+            new_role['emojiID'] = reaction.emoji.id
+            if new_role['emojiID'] in [autorole['emojiID'] for autorole in self.items]:
                 await interaction.message.clear_reactions()
                 return await interaction.message.edit(content="> That emoji is already associated with a role in this message.", embeds=[self.get_embed()], view=self)
         except:
-            new_autorole['emoji'] = reaction.emoji
-            if new_autorole['emoji'] in [autorole['emoji'] for autorole in self.items]:
+            new_role['emoji'] = reaction.emoji
+            if new_role['emoji'] in [autorole['emoji'] for autorole in self.items]:
                 await interaction.message.clear_reactions()
                 return await interaction.message.edit(content="> That emoji is already associated with a role in this message.", embeds=[self.get_embed()], view=self)
         await interaction.message.clear_reactions()
@@ -227,10 +228,10 @@ class AutoroleRolesSubmenu(CommandScrollMenu):
                                               check=lambda x: x.author == self.original_author,
                                               timeout=60.0)
         except TimeoutError: return await interaction.message.edit(content="> Timed out; Closing dialogue.", embeds=[])
-        try: new_autorole['roleID'] = response.role_mentions[0].id
+        try: new_role['roleID'] = response.role_mentions[0].id
         except: return await interaction.message.edit(content="> Unable to parse role from response; Closing dialogue.", embeds=[])
 
-        self.items.append(new_autorole)
+        self.items.append(new_role)
         await response.delete()
 
         self.parent_menu.items[self.parent_menu.position]['roles'] = self.items
